@@ -124,3 +124,9 @@ test("a request gives up when its body stalls, not only its headers: the next re
     globalThis.fetch = real;
   }
 });
+
+test("labelled sensors come as the template's 11th field; an older answer without it reads as none", () => {
+  const body = JSON.stringify([[], [], [], [], false, null, null, null, false, null, [["Office CO2", "1240", "ppm", "carbon_dioxide"]]]);
+  assert.deepEqual(homeFrom(body).sensors, [{ name: "Office CO2", state: "1240", unit: "ppm", cls: "carbon_dioxide" }]);
+  assert.deepEqual(homeFrom(JSON.stringify([[], []])).sensors, []);
+});

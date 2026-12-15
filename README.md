@@ -10,7 +10,7 @@ Your Home Assistant home on your [BUSY Bar](https://busy.app): what matters at a
 
 ![The back display: a lamp's setting with its gauge and what each button does; Home and the rooms with their temperature and lights on](docs/media/back.png)
 
-> **Version 1.0.0.** Facts at a glance, lights, shutters, climate, media, switches and scenes room by room, alerts and notifications, both displays, and a demo home. Install it from the BUSY Apps Catalog on your bar, or take the `.tgz` from [Releases](https://github.com/jforatier/busy-bar-home-control/releases). Changes are in [CHANGELOG.md](CHANGELOG.md); how it works and why is in [specs/](specs/00-index.md).
+> **Version 1.1.0.** Facts at a glance and your labelled sensors, lights, shutters, climate, media, switches and scenes room by room, alerts and notifications with the light under Start/Pause, both displays, and a demo home. Install it from the BUSY Apps Catalog on your bar, or take the `.tgz` from [Releases](https://github.com/jforatier/busy-bar-home-control/releases). Changes are in [CHANGELOG.md](CHANGELOG.md); how it works and why is in [specs/](specs/00-index.md).
 
 An independent app, not affiliated with or endorsed by Home Assistant, the Open Home Foundation or BUSY.
 
@@ -33,7 +33,7 @@ The app shows your areas' lights, covers, climate, media players, scenes, doors 
 
 | Label | Effect |
 |---|---|
-| `BUSY Bar` | adds what is not shown by default: a plug or any switch, an input boolean, a fan, a hidden entity; on a temperature sensor, it becomes the inside temperature |
+| `BUSY Bar` | adds what is not shown by default: a plug or any switch, an input boolean, a fan, a hidden entity; on a temperature sensor, it becomes the inside temperature; on any other sensor (CO2, power, a battery, humidity, a washer's time left), it becomes one of Home's facts, up to 4 |
 | `BUSY Bar notify` | on an automation: each run shows a notification on the bar |
 
 ## Controls

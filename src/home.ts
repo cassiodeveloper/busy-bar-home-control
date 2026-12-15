@@ -37,6 +37,9 @@ export type Weather = { state: string; temp?: number };
 /** The sun: local times as Home Assistant formats them, and the same moments as absolute times (ms) to count down. */
 export type Sun = { up: boolean; set: string; setAt: number; rise: string; riseAt: number };
 
+/** A sensor labelled in Home Assistant: `cls` is its device class (carbon_dioxide, power, battery...), or "". */
+export type Sensor = { name: string; state: string; unit: string; cls: string };
+
 export type Home = {
   areas: Area[];
   devices: Device[];
@@ -51,6 +54,8 @@ export type Home = {
   heating?: boolean;
   /** The home's name in Home Assistant (zone.home). */
   name?: string;
+  /** Sensors the user labelled (up to 4, by name), each shown as a fact: the state as Home Assistant gives it. */
+  sensors?: Sensor[];
   rev?: number;
 };
 
@@ -323,4 +328,22 @@ export function question(home: Home, nav: Nav): string {
   const on = s.on === 0;
   const verb = w.kind === "cover" ? (on ? "OPEN" : "CLOSE") : w.kind === "media" ? (on ? "PLAY" : "PAUSE") : on ? "ON" : "OFF";
   return `${verb} ${on ? s.count : s.on}?`; // the devices that will really change
+}
+
+/** The light under Start/Pause (the bar's status light) blinks with what deserves a look from across the room: red on an
+ *  urgent alert, again every 5 s while it holds; amber once on a warning; once on a notification. */
+export const LED = { urgent: "#FF2020FF", warning: "#FFA000FF", doorbell: "#E8B0FFFF", event: "#7CC4FFFF" };
+export const LED_REPEAT_MS = 5000;
+/** Called with what is on screen at each frame: the colour to blink now, or undefined. */
+export function blinker(): (o: { alert?: Alert; toast?: HomeEvent }, now: number) => string | undefined {
+  let key = "", at = 0;
+  return (o, now) => {
+    const a = o.alert, t = o.toast;
+    const k = a ? `a|${a.id}` : t ? `t|${t.id}|${t.at}` : "";
+    if (!k) { key = ""; return undefined; }
+    const urgent = !!a && URGENT.includes(a.kind);
+    if (k === key && !(urgent && now - at >= LED_REPEAT_MS)) return undefined;
+    key = k; at = now;
+    return a ? (urgent ? LED.urgent : LED.warning) : t!.doorbell ? LED.doorbell : LED.event;
+  };
 }

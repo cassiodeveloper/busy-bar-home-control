@@ -6,6 +6,27 @@ Each release opens with **Highlights**, written for people who use the app: they
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Highlights
+
+- Your sensors at a glance: label up to 4 sensors `BUSY Bar` in Home Assistant (CO2, power, a battery, humidity, a washer's time left, anything) and each joins Home's facts with its own icon and value; the background turns amber, then red, when CO2, a battery or humidity goes past a safe level.
+- The light under Start/Pause now tells you when something needs you: red for an urgent alert (and again every 5 s until a press), amber for a warning, violet for the doorbell, blue for an automation you follow.
+- Refined pixel art: one battery across the app, a leak pipe with its joints, a plug whose LED glows, and new icons for CO2, power, humidity and time left that move only when a value needs a look.
+- The "How to use" card on the catalog page tells what each button does.
+
+### Added
+
+- Sensors on Home: label up to 4 sensors `BUSY Bar` in Home Assistant (CO2, power, a battery, humidity, a washer's time left, anything) and each one becomes a fact of Home's rotation, with its own icon and its value; the background turns amber then red when CO2, a battery or humidity passes a known threshold. The demo home shows two.
+- The light under Start/Pause blinks when something needs you: red with an urgent alert (alarm, smoke, leak) and again every 5 s until a press, amber for a warning, violet for the doorbell, blue for an automation you follow.
+
+- The catalog's `controls` texts (Start, wheel, OK, Back) for the "How to use" card.
+
+### Changed
+
+- One battery across the app: the low-battery alert now shows the same cell as a sensor's charge. The leak's pipe has its joints and a spout, and the plug a rounded casing whose LED glows around it.
+- `@busy-app/busy-lib` 1.0.1 (was 0.21.1): the app talks to the bar through `BusyBarAppClient` and the standalone `displayDraw` / `appsSettingsGet` functions, with no API version handshake; `main.js` goes from 76 KB to 52 KB. Wheel response unchanged on firmware 1.6.2 (~0.21 s median from input to screen).
+
 ## [1.0.0] - 2026-11-29
 
 ### Highlights
@@ -42,5 +63,6 @@ Each release opens with **Highlights**, written for people who use the app: they
 - The demo home rings its doorbell after 20 s and has a leak from 45 s to 2 min.
 - Pixel art generated at build (16x16 icons and their loops, 8x8 back icons in 16 greys), and a back display that lists the current level with the current line lit.
 
-[Unreleased]: https://github.com/jforatier/busy-bar-home-control/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/jforatier/busy-bar-home-control/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/jforatier/busy-bar-home-control/releases/tag/1.1.0
 [1.0.0]: https://github.com/jforatier/busy-bar-home-control/releases/tag/1.0.0

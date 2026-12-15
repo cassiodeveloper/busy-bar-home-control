@@ -12,12 +12,13 @@
 | `src/home.jinja` | The template Home Assistant renders into the compact home (bundled as text) |
 | `src/ha.ts` | Home Assistant: settings, template request, link states, the answer → home, names cleaned, commands → service calls, fetch with a timeout |
 | `scripts/art.mjs` | The pixel art as code: every 16x16 icon and its loop, the scenes (the living house, the garden under the weather and the sun), the ambient loops, the shading, the back's 8x8 icons and 16 greys, the launcher icons |
+| `scripts/art-icons.mjs` | The sensors' icons (CO2, power, humidity, time left, a dial, a battery's charge and their loops), the one battery the app draws, the leak and the plug; included in `art.mjs` `stills()` and `loops()` |
 | `scripts/sprites.mjs` | Writes the art at build, test and typecheck, all git-ignored: `src/images/` (16x16 icons, 72x16 backgrounds per context and intensity, pills, badge), `src/animations/` (icon loops and screen transitions, `.anim` written by its own encoder), `src/sprites.gen.ts` (8x8 back icons as XPM, font widths, asset lists) |
 | `scripts/icons.mjs` | The launcher icons (rows in `scripts/art.mjs`); run by hand, writes the committed `src/appmeta/icon_front_8x8.png` and `icon_back_11x11.png` |
 | `scripts/sprites.test.mjs` | The PNG and `.anim` encoders; the art's sizes, ambient boxes, kept alpha and back greys |
 | `scripts/home.test.mjs` | Navigation and rendering tests on the demo home |
 | `src/appmeta/` | Manifest, settings schema, launcher icons (the house of Home, 8x8 colour and 11x11 grey) |
-| `shared/device.ts` | The bar's API client (`@busy-app/busy-lib`) |
+| `shared/device.ts` | The bar's API client (`@busy-app/busy-lib` `BusyBarAppClient`, with its standalone functions) |
 | `scripts/ha.test.mjs` | Tests of `src/ha.ts` (`node --test`; Node 24 strips the types) |
 | `scripts/changelog.mjs` | `CHANGELOG.md` checker: format, versions match `package.json` and the manifest |
 | `scripts/patch-busy-cli.mjs` | Postinstall fix for `@busy-app/cli` font maps on Windows |

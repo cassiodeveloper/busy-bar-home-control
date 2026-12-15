@@ -2,5 +2,11 @@
   "category": "smart-home",
   "short_description": "Your Home Assistant home on your BUSY Bar: what matters at a glance, every room on the wheel, alerts when it counts.",
   "description": "@CATALOG.md",
-  "changelog": "First version in the catalog: Home's facts at a glance, lights, shutters, climate, media, switches and scenes room by room with the wheel as a dimmer, alerts and notifications, both displays, and a demo home to try it without Home Assistant."
+  "changelog": "Your sensors at a glance: label up to 4 sensors BUSY Bar in Home Assistant (CO2, power, a battery, humidity, a washer's time left) and each joins Home's facts, amber then red past a safe level. The light under Start/Pause blinks when something needs you: red for an urgent alert, amber for a warning, violet for the doorbell, blue for an automation you follow. Refined pixel art: one battery across the app, a leak pipe with its joints, a glowing plug LED, new sensor icons. A How to use card on the catalog page.",
+  "controls": {
+    "start": "Act now on what is shown: on/off, open/close, play/pause, a scene. On a room it goes in; the whole house asks first.",
+    "encoder": "Turn through Home, the rooms, what each one has and each device. In a setting, it dims or sets the value.",
+    "ok": "Go in; on a device, open its setting; in a setting, send the value. A press also dismisses an alert or notification.",
+    "back": "Cancel a question, leave a setting or go up a level. At the top, leave the app."
+  }
 }

@@ -10,7 +10,7 @@ body:
     attributes:
       label: App version
       description: Shown in the BUSY app, or the release you installed.
-      placeholder: 1.0.0
+      placeholder: 1.1.0
     validations:
       required: true
   - type: input
@@ -18,7 +18,7 @@ body:
     attributes:
       label: Firmware version
       description: BUSY app → your bar → firmware, or the emulator's version.
-      placeholder: 1.5.1
+      placeholder: 1.6.2
     validations:
       required: true
   - type: dropdown

@@ -43,6 +43,11 @@ export function demoHome(now = Date.now()): Home {
     heating: true, // the thermostat is below its target: the chimney smokes
     sun: { up: true, set: "17:05", setAt: now + 2 * 3600e3 + 16 * 60e3, rise: "08:10", riseAt: now + 17 * 3600e3 },
     events: [{ id: "e.doorbell", name: "Doorbell", at: "", doorbell: true }],
+    // Labelled sensors: one past its threshold (amber), one calm.
+    sensors: [
+      { name: "Office CO2", state: "1180", unit: "ppm", cls: "carbon_dioxide" },
+      { name: "Power station", state: "76", unit: "%", cls: "battery" },
+    ],
   };
 }
 

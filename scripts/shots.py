@@ -1,11 +1,11 @@
 """Catalog screenshots from the demo home, on the bar (settings emptied for the run, restored in `finally`: no real home
-is shown or touched). Writes screenshots/front-1..8.png (72x16) and back-1..2.png (160x80 greys, system icons included),
+is shown or touched). Writes screenshots/front-1..9.png (72x16) and back-1..2.png (160x80 greys, system icons included),
 and records one cycle of Home's facts (5 s each) into .reel/ for the README's animation (scripts/media.py).
 
   python scripts/shots.py        # from the repo root, bar on USB, the app installed
 
 The demo's own life sets the timing: the doorbell rings at 20 s, a leak runs from 45 s to 2 min.
-Order: Home's glance first (house, weather, sun), then a room, the dimmer, an alert, the question, a notification.
+Order: Home's glance first (house, weather, sun), then a room, the dimmer, an alert, the question, a notification, a sensor.
 """
 import base64, glob, json, os, subprocess, time
 from PIL import Image
@@ -89,7 +89,7 @@ try:
     time.sleep(max(0, t0 + 48.5 - time.time()))
     save(front(), "front-6.png")
     # 6. One cycle of Home's facts, 5 s each, recorded from a fresh start: house, weather, lights, door, speaker,
-    #    chargers, sunset (the doorbell comes over the speaker at 20 s).
+    #    chargers, the CO2 sensor, the power station's battery, sunset (the doorbell comes over the speaker at 20 s).
     curl("POST", f"{B}/apps/quit"); time.sleep(1)
     curl("PUT", f"{B}/apps/settings?app_id={APP}", json.dumps({**demo, "values": {**demo["values"], "fact_seconds": "5"}}))
     curl("POST", f"{B}/apps/launch?app_id={APP}"); time.sleep(6)
@@ -99,12 +99,12 @@ try:
     key("start", 0)
     t0 = time.time()  # the first fact starts at this press
     frames = {}
-    while time.time() - t0 < 36.5:
+    while time.time() - t0 < 46.5:
         t = time.time() - t0
         frames[t] = front()
         frames[t].save(os.path.join(REEL, f"{int(t * 1000):05d}.png"))
-    # The middle of the 2nd and 7th facts; a capture can stall a few seconds, so say how far the nearest frame is.
-    for name, mid in (("front-2.png", 7.5), ("front-3.png", 32.5)):
+    # The middle of the 2nd, 9th and 7th facts; a capture can stall a few seconds, so say how far the nearest frame is.
+    for name, mid in (("front-2.png", 7.5), ("front-3.png", 42.5), ("front-9.png", 32.5)):
         t = min(frames, key=lambda x: abs(x - mid))
         print(f"{name}: frame at {t:.1f} s (wanted {mid} s)")
         save(frames[t], name)

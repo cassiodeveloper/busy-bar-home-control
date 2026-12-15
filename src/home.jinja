@@ -9,7 +9,9 @@
     sun = [above the horizon, next sunset HH:MM local, minutes to it, next sunrise HH:MM local, minutes to it], or null;
     inside = the temperature sensor labelled "BUSY Bar" (the home's own average, say), or null;
     heating = a thermostat is heating now (hvac_action), which smokes the chimney of Home's house;
-    name = the home's name (zone.home), or null.
+    name = the home's name (zone.home), or null;
+    sensors = up to 4 sensors labelled "BUSY Bar" other than temperature (that one is the inside), by name:
+    [name, state, unit, device_class], each shown as a fact on Home.
     Left out: hidden entities, unavailable ones, and the BUSY Bar itself (its Matter light would start a session and close the app).
     The "BUSY Bar" label adds what would be left out: switches, input booleans and fans (a switch is shown only when
     labelled: REST cannot tell a plug from a device's configuration switch), and hidden entities. -#}
@@ -58,6 +60,13 @@
 {%- for s in states.automation | selectattr('entity_id', 'in', followed) -%}
   {%- set ev.x = ev.x + [[s.entity_id, s.name, s.attributes.last_triggered | string, false]] -%}
 {%- endfor -%}
+{%- set sx = namespace(x=[]) -%}
+{%- for s in states.sensor | selectattr('entity_id', 'in', labelled) | rejectattr('state', 'in', ['unavailable', 'unknown']) | sort(attribute='name') -%}
+  {%- if s.attributes.device_class != 'temperature' and sx.x | count < 4 -%}
+    {%- set sx.x = sx.x + [[s.name, s.state, s.attributes.unit_of_measurement or '', s.attributes.device_class or '']] -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- set sensors = sx.x -%}
 {%- set w = states.weather | first if states.weather | list else none -%}
 {%- set sun = states.sun.sun if states.sun is defined and states.sun.sun is defined else none -%}
 {%- set sunx = none -%}
@@ -69,4 +78,5 @@
     [w.state, w.attributes.temperature] if w else none, sunx,
     labelled | select('match', 'sensor\.') | select('is_state_attr', 'device_class', 'temperature') | map('states') | map('float', none) | reject('none') | first | default(none),
     states.climate | selectattr('attributes.hvac_action', 'defined') | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0,
-    state_attr('zone.home', 'friendly_name')] | tojson }}
+    state_attr('zone.home', 'friendly_name'),
+    sensors] | tojson }}
