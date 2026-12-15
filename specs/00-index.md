@@ -1,6 +1,6 @@
 # 00 — Index
 
-> These specs describe **version 1.0.0** (2026-11-29): no history here. Changes are in [CHANGELOG.md](../CHANGELOG.md), the rest is in git.
+> These specs describe **version 1.1.0** (2026-12-15): no history here. Changes are in [CHANGELOG.md](../CHANGELOG.md), the rest is in git.
 
 ## Product
 

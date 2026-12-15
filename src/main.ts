@@ -1,10 +1,11 @@
 // Entry point: the live home from Home Assistant when it is set up, else the demo home (specs/01).
+import { appsSettingsGet } from "@busy-app/busy-lib";
 import { device } from "@shared/device";
 import manifest from "./appmeta/manifest.json";
 import TEMPLATE from "./home.jinja?raw";
 import { applyDemo, demoHome, demoTick } from "./demo.ts";
 import { factSeconds, fetchWithin, homeFrom, linkFrom, linkHelp, linkLines, servicesFor, settingsFrom, templateRequest, type Link, type Settings } from "./ha.ts";
-import { START, URGENT, WARNING_SHOW_MS, alertsOf, freshEvents, step, tick, touch, type Command, type Home, type HomeEvent, type Input, type Nav } from "./home.ts";
+import { START, URGENT, WARNING_SHOW_MS, alertsOf, blinker, freshEvents, step, tick, touch, type Command, type Home, type HomeEvent, type Input, type Nav } from "./home.ts";
 import { drawAs, sender } from "./display.ts";
 import { back, front, moving, setFactSeconds, status, statusBack, welcome, type Overlay } from "./view.ts";
 
@@ -69,6 +70,7 @@ function run(home: Home, live?: Live): void {
   const toasts: HomeEvent[] = [];
   let toastUntil = 0;
   let seen: Record<string, string> | null = null;
+  const blink = blinker();
 
   const overlay = (now: number): Overlay => {
     const alerts = alertsOf(home);
@@ -93,7 +95,7 @@ function run(home: Home, live?: Live): void {
     showFront(() => {
       const now = Date.now();
       return front(home, nav, now, !live, overlay(now), alertsOf(home));
-    });
+    }, blink(overlay(Date.now()), Date.now()));
     // The back is redrawn when what it shows changes, not on every front frame (Home's facts move all the time).
     const o = overlay(Date.now());
     const key = `${home.rev}|${nav.level}|${nav.scope}|${nav.fn}|${nav.target}|${nav.value}|${nav.confirmUntil > 0}|${o.alert?.id ?? ""}`;
@@ -117,11 +119,8 @@ function run(home: Home, live?: Live): void {
     live.load()
       .then((h) => {
         if (!h) return;
-        home.areas = h.areas;
-        home.devices = h.devices;
-        home.alerts = h.alerts;
-        home.events = h.events;
-        home.armed = h.armed;
+        // Every field of the new read (weather, sun, sensors...), not a chosen few: a field left out stays as first read.
+        Object.assign(home, h);
         touch(home);
         watch();
         draw();
@@ -247,7 +246,7 @@ function liveFor(s: Settings): Live {
 }
 
 async function main(): Promise<void> {
-  const stored = await device.AppsSettingsGet({ app_id: APP }).catch(() => undefined);
+  const stored = await appsSettingsGet(device, { app_id: APP }).catch(() => undefined);
   const values = (stored as { values?: Record<string, unknown> } | undefined)?.values;
   setFactSeconds(factSeconds(values));
   const settings = settingsFrom(values);

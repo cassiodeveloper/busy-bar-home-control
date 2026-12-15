@@ -84,7 +84,7 @@ type EventRow = [string, string, string, boolean];
 
 /** The template's answer as a home. Throws on anything that is not the expected shape. */
 export function homeFrom(body: string, now = Date.now()): Home {
-  const [rawAreas, rows, alertRows, eventRows, armed, w, sun, inside, heating, name] = JSON.parse(body) as [[string, string, number | null][], Row[], AlertRow[]?, EventRow[]?, boolean?, ([string, number | null] | null)?, ([boolean, string, number, string, number] | null)?, (number | null)?, boolean?, (string | null)?];
+  const [rawAreas, rows, alertRows, eventRows, armed, w, sun, inside, heating, name, sensorRows] = JSON.parse(body) as [[string, string, number | null][], Row[], AlertRow[]?, EventRow[]?, boolean?, ([string, number | null] | null)?, ([boolean, string, number, string, number] | null)?, (number | null)?, boolean?, (string | null)?, [string, string, string, string][]?];
   const areas: Area[] = rawAreas.map(([id, name, temp]) => ({ id, name, temp: temp ?? undefined }));
   const devices: Device[] = rows.map(([id, kind, area, on, value, current, members, name, doing]) => ({
     id, kind, area, on,
@@ -104,6 +104,7 @@ export function homeFrom(body: string, now = Date.now()): Home {
     inside: inside ?? undefined,
     heating: !!heating,
     name: name || undefined,
+    sensors: (sensorRows ?? []).map(([name, state, unit, cls]) => ({ name, state, unit, cls })),
   };
 }
 

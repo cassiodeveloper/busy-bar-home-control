@@ -124,3 +124,20 @@ test("a request gives up when its body stalls, not only its headers: the next re
     globalThis.fetch = real;
   }
 });
+
+test("labelled sensors come as the template's 11th field; an older answer without it reads as none", () => {
+  const body = JSON.stringify([[], [], [], [], false, null, null, null, false, null, [["Office CO2", "1240", "ppm", "carbon_dioxide"]]]);
+  assert.deepEqual(homeFrom(body).sensors, [{ name: "Office CO2", state: "1240", unit: "ppm", cls: "carbon_dioxide" }]);
+  assert.deepEqual(homeFrom(JSON.stringify([[], []])).sensors, []);
+});
+
+test("a read gives every field of the home, even empty: the app copies it whole over the previous read", () => {
+  // An empty answer (no weather, no sun, no sensors) must still clear what the previous read had.
+  const h = homeFrom(JSON.stringify([[], []]));
+  for (const k of ["areas", "devices", "alerts", "events", "armed", "weather", "sun", "inside", "heating", "name", "sensors"])
+    assert.ok(Object.hasOwn(h, k), k);
+  const home = { areas: [], devices: [], sensors: [{ name: "CO2", state: "432", unit: "ppm", cls: "carbon_dioxide" }], inside: 19.5 };
+  Object.assign(home, homeFrom(JSON.stringify([[], [], [], [], false, null, null, 20.2, false, null, [["CO2", "633", "ppm", "carbon_dioxide"]]])));
+  assert.equal(home.sensors[0].state, "633");
+  assert.equal(home.inside, 20.2);
+});

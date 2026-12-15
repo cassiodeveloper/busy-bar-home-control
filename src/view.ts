@@ -1,7 +1,7 @@
 // What the bar shows for a home and a navigation state: pure, so it can be tested and replayed off the bar.
 // Front 72x16: one icon, a small line (where you are), a bold line (the one thing that matters).
 // Back 160x80: the map, the list of the current level with the current line lit (specs/00).
-import { SETTABLE, devicesIn, isWarning, leavesOf, question, stateOf, where, type Alert, type Device, type Home, type HomeEvent, type Kind, type Nav } from "./home.ts";
+import { SETTABLE, devicesIn, isWarning, leavesOf, question, stateOf, where, type Alert, type Device, type Home, type HomeEvent, type Kind, type Nav, type Sensor } from "./home.ts";
 import { FADE_FROM, LOOPS, PILL_W, SPRITES, WIDTHS, type SpriteName } from "./sprites.gen.ts";
 
 export type El = { id: string; [key: string]: unknown };
@@ -52,7 +52,7 @@ const FOLD: Record<string, string> = {};
 for (const [plain, accented] of [
   ["a", "àâäáãå"], ["A", "ÀÂÄÁÃÅ"], ["c", "ç"], ["C", "Ç"], ["e", "éèêë"], ["E", "ÉÈÊË"], ["i", "îïíì"], ["I", "ÎÏÍÌ"],
   ["o", "ôöóòõ"], ["O", "ÔÖÓÒÕ"], ["u", "ùûüú"], ["U", "ÙÛÜÚ"], ["y", "ÿý"], ["Y", "ŸÝ"], ["n", "ñ"], ["N", "Ñ"],
-  ["oe", "œ"], ["OE", "Œ"], ["ae", "æ"], ["AE", "Æ"],
+  ["oe", "œ"], ["OE", "Œ"], ["ae", "æ"], ["AE", "Æ"], ["u", "µ"], ["2", "²"], ["3", "³"],
 ])
   for (const ch of accented) FOLD[ch] = plain;
 
@@ -174,7 +174,7 @@ const HEAT = 30;
 // ---------- Home's facts ----------
 
 /** One fact on Home: an icon (a loop when it moves), a title, a value, and its context and intensity; only facts that say something. */
-export type Fact = { icon: string; title: string; value: string; ctx: Ctx; level: Level; amb?: string; scene?: Scene; land?: Land };
+export type Fact = { icon: string; title: string; value: string; unit?: string; ctx: Ctx; level: Level; amb?: string; scene?: Scene; land?: Land };
 
 /** The garden of the house under the weather or the sun's path (specs/02): a sky loop, the dotted path, the sun or the
  *  moon on its arc, the ground. */
@@ -270,6 +270,7 @@ export function facts(home: Home, now: number, alerts: Alert[]): Fact[] {
   // Switches show only when the user labelled them: any one on is worth a glance (a plug, "mail waiting").
   const switches = on("switch");
   if (switches.length) out.push({ icon: "switchOn", title: switches.length === 1 ? switches[0].name : "Switches", value: `${switches.length === 1 ? "" : switches.length + " "}ON`, ctx: "house", level: 2 });
+  for (const x of home.sensors ?? []) out.push(sensorFact(x));
   // Shutters open after sunset are a reminder; open in daylight is just normal.
   const shutters = on("cover");
   if (!up && shutters.length) out.push({ icon: "cover1", title: "After sunset", value: `${shutters.length} OPEN`, ctx: "cover", level: 2 });
@@ -285,6 +286,32 @@ export function facts(home: Home, now: number, alerts: Alert[]): Fact[] {
   }
   return out;
 }
+
+/** A labelled sensor as a fact: its icon by device class, its value rounded, and a background that turns amber then
+ *  red past the thresholds that are well known (CO2 at 1000 and 1500 ppm, a battery at 30 and 15 %, humidity at 70 %). */
+export function sensorFact(x: Sensor): Fact {
+  const n = x.state.trim() === "" ? NaN : Number(x.state);
+  const num = Number.isFinite(n);
+  const value = !num ? fit(x.state, "bold", 53) : Math.abs(n) >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
+  const icon = SENSOR_ICON[x.cls] ?? (x.cls === "battery" ? `charge${!num ? 4 : n <= 15 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : n <= 85 ? 3 : 4}` : "gauge");
+  let ctx: Ctx = "house", level: Level = 1;
+  if (num && x.cls === "carbon_dioxide") [ctx, level] = n >= 1500 ? ["alert", 2] : n >= 1000 ? ["warning", 2] : ["house", 1];
+  else if (num && x.cls === "battery") [ctx, level] = n <= 15 ? ["alert", 2] : n <= 30 ? ["warning", 2] : ["house", 1];
+  else if (num && (x.cls === "humidity" || x.cls === "moisture")) [ctx, level] = n >= 70 ? ["warning", 2] : ["cover", 1];
+  else if (["power", "energy", "current", "voltage"].includes(x.cls)) ctx = "warm";
+  // Past its threshold the CO2 cloud slowly turns stale grey and clears (a firmware loop): the air wants changing.
+  const shown = num && x.cls === "carbon_dioxide" && n >= 1000 ? "co2High" : icon;
+  // A short unit sticks to the value in bold (76%, 21.5°); a longer one goes after it in small (1240 ppm does not fit in bold).
+  const short = x.unit === "%" || x.unit.startsWith("°");
+  const v = short && num ? value + (x.unit === "%" ? "%" : "°") : value;
+  const unit = short || !num || !x.unit ? undefined : ascii(x.unit);
+  const fits = width(ascii(v), "bold") + (unit ? 2 + width(unit, "small") : 0) <= 53;
+  return { icon: shown, title: x.name, value: v, unit: fits ? unit : undefined, ctx, level };
+}
+const SENSOR_ICON: Record<string, string> = {
+  carbon_dioxide: "co2", power: "power", energy: "power", current: "power", voltage: "power", humidity: "humidity", moisture: "humidity",
+  duration: "duration",
+};
 
 /** Where the sun (or at night the moon) is on its arc, 0 at rise (set) to 1 at set (rise), and whether it is the
  *  golden hour around either: the sky turns warm 45 min each side of sunrise and sunset. */
@@ -453,6 +480,8 @@ function ticker(list: Fact[], now: number, since: number, els: El[]): void {
   els.push(backdrop(a.ctx, a.level), art(a.icon, 1, 0, slides ? 3 : 1),
     text("front", "f.b", a.value, 19, 5, "bold", W),
     ...ambient(a.amb, a.title, a.value));
+  // The unit in small on the value's baseline (bold caps end on row 13, small ones on row 6 below their y).
+  if (a.unit) els.push(text("front", "f.u", a.unit, 19 + width(ascii(a.value), "bold") + 2, 7, "small", label(a.ctx, a.level)));
 }
 
 // ---------- Transitions ----------

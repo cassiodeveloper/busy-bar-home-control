@@ -8,6 +8,8 @@
 //   shadow side over a vivid background.
 
 // ---------- Helpers ----------
+import { iconStills, iconLoops } from "./art-icons.mjs";
+
 export const blank = (w = 16, h = w) => Array.from({ length: h }, () => Array(w).fill(null));
 export const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 export const toHex = (rgb) => "#" + rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0").toUpperCase()).join("");
@@ -106,34 +108,7 @@ function bulbOff() {
   return g;
 }
 
-/** Plug seen from the side, prongs up: off-white plastic, its green LED at level a (it lights the casing around it). */
-function plug(a) {
-  const g = blank();
-  const t = DETECTOR;
-  for (const x of [5, 10]) for (let y = 1; y <= 4; y++) g[y][x] = y === 1 ? STEEL[2] : STEEL[1];
-  for (let y = 5; y <= 10; y++)
-    for (let x = 3; x <= 12; x++) {
-      if ((x === 3 || x === 12) && (y === 5 || y === 10)) continue;
-      g[y][x] = y === 5 || x === 12 ? t[2] : y === 10 || x === 3 ? t[0] : t[1];
-    }
-  for (let y = 11; y <= 12; y++) for (let x = 6; x <= 9; x++) g[y][x] = x === 6 ? t[0] : t[1];
-  for (let y = 13; y <= 14; y++) for (const x of [7, 8]) g[y][x] = OFF[0];
-  g[7][7] = mix("#1E7A3C", "#40E070", a); g[7][8] = mix("#2E9A50", "#C0FFD0", a);
-  for (const [x, y] of [[6, 7], [9, 7], [7, 6], [8, 6], [7, 8], [8, 8]]) g[y][x] = mix(t[1], "#A0E8B0", 0.45 * a);
-  return g;
-}
 
-/** The plug switched off: the same silhouette in cool grey, the LED dark. */
-function plugOff() {
-  const g = plug(0);
-  for (let y = 5; y <= 12; y++)
-    for (let x = 3; x <= 12; x++) {
-      if (!g[y][x]) continue;
-      g[y][x] = y === 5 || x === 12 ? OFF5[4] : y === 10 || x === 3 || x === 6 ? OFF5[1] : OFF5[2];
-    }
-  g[7][7] = "#1E2A26"; g[7][8] = "#2A3A34";
-  return g;
-}
 
 /** Shutter, p = how closed (0 open .. 1 closed): a window (sky gradient, a glint), slats with a lit ridge and a
  *  groove, the bottom rail with its handle. */
@@ -262,38 +237,8 @@ function sparkle(tw = 0) {
   return g;
 }
 
-// ---------- Alerts and notifications ----------
 
-/** Water leak: a steel pipe; a drop forms under it and falls (phase 0..6), splashes on the puddle, ripples (7..11). */
-function leak(t) {
-  const g = blank();
-  const phase = t % 12;
-  if (phase < 7) {
-    const cy = 5 + phase * 1.2, r = 1.4 + Math.min(phase, 2) * 0.3; // it swells while it forms
-    for (let y = 2; y <= 14; y++)
-      for (let x = 1; x <= 14; x++) {
-        const dx = Math.abs(x - 7.5);
-        const inside = y >= cy ? Math.hypot(dx, y - cy) <= r : y >= cy - r * 1.9 && dx <= r * ((y - (cy - r * 1.9)) / (r * 1.9)) ** 0.9 + 0.1;
-        if (inside) g[y][x] = ramp(WATER, 0.55 + 0.5 * lightK(x, y, 7.5, cy, r + 0.5));
-      }
-    const sy = Math.round(cy - r * 0.4);
-    if (sy <= 14 && g[sy][8]) g[sy][8] = WATER[4];
-  }
-  for (let x = 2; x <= 13; x++) { g[1][x] = ramp(STEEL5, 0.85 + (x - 2) / 60); g[2][x] = ramp(STEEL5, 0.35 + (x - 2) / 40); }
-  g[3][7] = STEEL5[2]; g[3][8] = STEEL5[3];
-  for (let x = 3; x <= 12; x++) g[14][x] = ramp(WATER, 0.15 + (x - 3) / 18);
-  for (let x = 5; x <= 10; x++) g[13][x] = ramp(WATER, 0.35 + (x - 5) / 14);
-  if (phase >= 7) {
-    const rr = (phase - 6) * 1.2;
-    for (let x = 1; x <= 14; x++) {
-      const dx = Math.abs(x - 7.5);
-      if (Math.abs(dx - rr) < 0.8 && x >= 3 && x <= 12) g[14][x] = WATER[3];
-      if (Math.abs(dx - rr * 0.6) < 0.8 && x >= 5 && x <= 10) g[13][x] = WATER[4];
-    }
-    if (phase <= 8) for (const x of [5, 10]) soft(g, x, phase === 7 ? 11 : 10, WATER[4], phase === 7 ? 1 : 0.5);
-  }
-  return g;
-}
+// ---------- Alerts and notifications (the leak and the battery are in art-icons.mjs) ----------
 
 /** Alarm: a red glass dome, its beam sweeping left to right, short straight rays flashing on alternate sides. */
 function siren(t) {
@@ -358,19 +303,6 @@ function garage(open) {
   return g;
 }
 
-/** Low battery: a steel cell, its red level draining (cols 3..1) and breathing (`pulse`). */
-function battery(cols = 2, pulse = 1) {
-  const g = blank();
-  for (let y = 4; y <= 11; y++)
-    for (let x = 1; x <= 12; x++) {
-      const edge = y === 4 || y === 11 || x === 1 || x === 12;
-      g[y][x] = edge ? ramp(GLASS, 0.5 + 0.5 * lightK(x, y, 6.5, 7.5, 6) - (y === 11 || x === 1 ? 0.3 : 0)) : "#1A1E2C";
-    }
-  for (let y = 6; y <= 9; y++) { g[y][13] = STEEL[1]; g[y][14] = y === 6 ? STEEL[2] : STEEL[0]; }
-  for (let i = 0; i < cols; i++)
-    for (let y = 6; y <= 9; y++) g[y][3 + i] = mix(RED[0], y === 6 ? RED[2] : RED[1], pulse * (i === cols - 1 ? 1 : 0.85));
-  return g;
-}
 
 /** Doorbell: a gold bell with volume (a specular band, a dark mouth, a lit clapper), swinging (tilt -1..1). */
 function bell(tilt = 0) {
@@ -1018,7 +950,10 @@ export function selOut(g, color) {
 }
 
 /** Icons that sit on a vivid background get a selective outline in a dark tone of that background. */
-const OUTLINE = { smoke: "#3C0408", alarm: "#3C0408", leak: "#3C0408", garage: "#2E1D00", battery: "#2E1D00", doorbell: "#3C0B34" };
+const OUTLINE = {
+  smoke: "#3C0408", alarm: "#3C0408", leak: "#3C0408", garage: "#2E1D00", battery: "#2E1D00", doorbell: "#3C0B34",
+  charge0: "#3C0408", charge1: "#2E1D00", co2High: "#2E1D00", humidity: "#2E1D00",
+};
 export const front = (name, g) => (OUTLINE[name] ? selOut(shade(g), OUTLINE[name]) : shade(g));
 
 // ---------- The back display (160x80, 16 greys): 8x8 icons ----------
@@ -1084,10 +1019,10 @@ export function stills() {
   const out = {
     lightOn: bulb(1), lightOff: bulbOff(), climate: thermo(4), home: house(0.5),
     openingOpen: door(true), openingClosed: door(false), mediaOn: speaker(true), mediaOff: speaker(false),
-    scene: sparkle(1), switchOn: plug(1), switchOff: plugOff(),
+    scene: sparkle(1),
   };
   for (let i = 0; i <= 4; i++) out[`cover${i}`] = shutter(i / 4);
-  return out;
+  return Object.assign(out, iconStills());
 }
 
 /** Loops played by the firmware: name -> [frames, fps]. A device's loop has its still's name (the front plays the
@@ -1095,7 +1030,6 @@ export function stills() {
 export function loops() {
   const out = {
     lightOn: [sweep(16).map((a) => bulb(0.35 + 0.65 * a)), 8],
-    switchOn: [sweep(12).map((a) => plug(0.25 + 0.75 * a)), 6],
     mediaOn: [range(12, (t) => speaker(true, t, 12)), 6],
     home: [sweep(16).map((a) => house(a)), 6],
     openingOpen: [sweep(12).map((a) => door(true, a)), 6],
@@ -1104,12 +1038,11 @@ export function loops() {
     // A cover on its way: the curtain travels the whole way and starts again, while Home Assistant says it moves.
     coverClosing: [range(10, (t) => shutter(Math.min(1, 0.1 + t * 0.12))), 6],
     coverOpening: [range(10, (t) => shutter(Math.max(0, 0.9 - t * 0.12))), 6],
-    leak: [range(12, leak), 8], alarm: [range(8, siren), 8], smoke: [range(12, smoke), 8],
+    alarm: [range(8, siren), 8], smoke: [range(12, smoke), 8],
     garage: [range(12, (t) => garage(Math.min(1, t / 8))), 6],
-    battery: [range(12, (t) => battery(t < 4 ? 3 : t < 8 ? 2 : 1, 0.55 + 0.45 * Math.cos((2 * Math.PI * t) / 4))), 4],
     doorbell: [[0, 0.5, 1, 0.5, 0, -0.5, -1, -0.5].map(bell), 8],
   };
-  return out;
+  return Object.assign(out, iconLoops()); // the plug, the leak, the battery and the sensors' loops (art-icons.mjs)
 }
 
 /** Ambient loops: name -> [frames, fps], each the size of its box. */

@@ -1,6 +1,6 @@
 # 04 — Platform
 
-Facts the app relies on, checked on a real BUSY Bar (firmware 1.5.1, HTTP API 27.16.0) against Home Assistant 2026.11. The manifest asks for API 27.15.0 (firmware 1.4.1), the lowest it needs: every screen of the demo home was replayed on the official emulator's 1.4.1 firmware and matched the bar.
+Facts the app relies on, checked on a real BUSY Bar (firmware 1.5.1, HTTP API 27.16.0) against Home Assistant 2026.11, and re-checked on firmware 1.6.2 (HTTP API 29.1.0): launch, both screens, Home Assistant reads and the wheel unchanged. The manifest asks for API 27.15.0 (firmware 1.4.1), the lowest it needs: every screen of the demo home was replayed on the official emulator's 1.4.1 firmware and matched the bar.
 
 ## BUSY Bar and the smart home
 

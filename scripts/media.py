@@ -2,7 +2,7 @@
 
   python scripts/media.py        # from the repo root; needs Pillow
 
-Writes docs/media/screens.png (the eight front screenshots as LED dots), docs/media/back.png (back-1 and back-2),
+Writes docs/media/screens.png (the front screenshots as LED dots), docs/media/back.png (back-1 and back-2),
 docs/media/home.gif (one cycle of Home's facts, from the frames shots.py records in .reel/, at their real pace) and
 docs/media/social-preview.png (1280x640). The headline font is a system one (Segoe UI or Arial bold).
 """
@@ -39,7 +39,7 @@ def shot(name):
 
 
 os.makedirs(OUT, exist_ok=True)
-fronts = [leds(shot(f"front-{i}.png"), 8) for i in range(1, 9)]
+fronts = [leds(shot(f"front-{i}.png"), 8) for i in range(1, 10)]
 gap = 16
 screens = Image.new("RGB", (fronts[0].width + 2 * gap, len(fronts) * (fronts[0].height + gap) + gap), BG)
 for i, f in enumerate(fronts):

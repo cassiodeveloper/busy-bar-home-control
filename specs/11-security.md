@@ -21,3 +21,5 @@
 ## Last audit
 
 2026-11-27, version 1.0.0: every network call reviewed (the bar's API, and Home Assistant's template and service endpoints at the user's address only, each with a 5 s limit); the token only in the `Authorization` header, never logged or drawn; no dependency shipped with a known vulnerability (`npm audit --omit=dev`: 0). No finding beyond the accepted risks above.
+
+2026-12-15, version 1.1.0: no new network call (the sensors come in the same template answer; the status light is a field of the bar's own draw call); `@busy-app/busy-lib` 1.0.1 ships with no known vulnerability (`npm audit --omit=dev`: 0). The development tools carry advisories on Vite's dev server (through `@busy-app/cli`, no fix yet): the app's build never starts that server and nothing of it ships in the package.

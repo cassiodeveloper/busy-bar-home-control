@@ -249,7 +249,7 @@ test("weather and sun: the garden of the house under the sky, the sun on its pat
   assert.deepEqual([dark.title, dark.land.sky, dark.land.sun.up, dark.land.path], ["Sunrise in", "sn_sky_night", false, undefined]);
   // Drawn: background, sky, path, sun, ground, then the words at x 34.
   touch(home);
-  const f = front(home, START, 6 * 15_000 + 1000, true).filter((e) => e.id !== "f.t"); // the 7th fact of 7: the sun (no cross-fade)
+  const f = front(home, START, 8 * 15_000 + 1000, true).filter((e) => e.id !== "f.t"); // the 9th fact of 9: the sun (no cross-fade)
   assert.deepEqual(f.map((e) => e.id), ["f.bg", "f.sky", "f.path", "f.sun", "f.gnd", "f.s", "f.b"]);
   assert.ok(/^images\/sn_path_\d+\.png$/.test(f[2].path) && f[3].path === "animations/lv_sun.anim");
   assert.deepEqual([f[5].text, f[5].x, f[6].x], ["Sunset in", 34, 34]);
@@ -272,13 +272,13 @@ test("the recap: the house as the home is now, its sky from the sun", () => {
   const night = { ...home, sun: { ...home.sun, up: false } };
   assert.equal(skyOf(night, home.sun.setAt + 3 * 3600_000).sky, "night");
   assert.equal(skyOf(night, home.sun.setAt + 20 * 60_000).up, false, "the moon, though the sky is still warm");
-  const els = front(home, START, 70 * 15_000 + 1000, true); // the 1st fact of 7: the recap
+  const els = front(home, START, 72 * 15_000 + 1000, true); // the 1st fact of 9: the recap
   assert.ok(els.some((e) => e.path === "animations/lv_sky_day.anim") && els.some((e) => e.path === "animations/lv_smoke.anim"));
   assert.equal(els.find((e) => e.id === "f.s").text, "My home");
   const pictos = (e) => e.filter((x) => x.id.startsWith("f.p") && x.x === 65).map((x) => [x.path, x.y]);
   // "My home" (30 px) fits beside the scene without sliding, but not before a top picto: one picto, beside the value.
   assert.deepEqual(pictos(els), [["images/p_media.png", 8]]);
-  const short = front({ ...home, name: "Home", rev: 1234 }, START, 70 * 15_000 + 1000, true);
+  const short = front({ ...home, name: "Home", rev: 1234 }, START, 72 * 15_000 + 1000, true);
   assert.deepEqual(pictos(short), [["images/p_media.png", 8], ["images/p_switch.png", 1]]);
 });
 
@@ -341,12 +341,12 @@ test("Home's facts: the house, outside, then only what is not the quiet default"
   const now = 1_000_000;
   const home = demoHome(now);
   const titles = facts(home, now, [], true).map((f) => `${f.title}|${f.value}`);
-  assert.deepEqual(titles, ["My home|18.8°", "Some sun|6°", "Lights|2 ON", "Patio door|OPEN", "Speaker|PLAYING", "Desk chargers|ON", "Sunset in|2h16"]);
+  assert.deepEqual(titles, ["My home|18.8°", "Some sun|6°", "Lights|2 ON", "Patio door|OPEN", "Speaker|PLAYING", "Desk chargers|ON", "Office CO2|1180", "Power station|76%", "Sunset in|2h16"]);
   // Everything off and closed, after sunset: the lights and doors disappear, open shutters become a reminder.
   for (const d of home.devices) if (d.kind !== "cover") d.on = false;
   home.rev = 99;
   const night = facts(home, home.sun.setAt + 60_000, [], false).map((f) => `${f.title}|${f.value}`);
-  assert.deepEqual(night, ["My home|18.8°", "Clear night|6°", "After sunset|4 OPEN", "Sunrise in|14h43"]);
+  assert.deepEqual(night, ["My home|18.8°", "Clear night|6°", "Office CO2|1180", "Power station|76%", "After sunset|4 OPEN", "Sunrise in|14h43"]);
 });
 
 test("alerts lead Home's facts, on their alert background", () => {
@@ -439,4 +439,69 @@ test("a whole-house setting asks first: Yes sends it, No sends nothing", () => {
   r = play(home, ["ok", "ok", "cw", "ok", "cw", "ok"]);
   assert.equal(r.cmds.length, 0);
   assert.equal(r.nav.confirmUntil, 0);
+});
+
+import { sensorFact } from "../src/view.ts";
+const sf = (state, unit, cls, name = "S") => sensorFact({ name, state, unit, cls });
+
+test("a sensor fact: rounded value, icon by class, the unit in small or stuck in bold", () => {
+  assert.deepEqual(sf("620", "ppm", "carbon_dioxide").icon, "co2");
+  assert.equal(sf("12", "min", "duration").icon, "duration");
+  assert.deepEqual(sf("1240", "ppm", "carbon_dioxide"), { icon: "co2High", title: "S", value: "1240", unit: "ppm", ctx: "warning", level: 2 });
+  assert.equal(sf("2.345", "kW", "power").value, "2.3");
+  assert.equal(sf("2.345", "kW", "power").ctx, "warm");
+  assert.equal(sf("1234.6", "W", "power").value, "1235");
+  assert.equal(sf("5.0", "kWh", "energy").value, "5");
+  const b = sf("76", "%", "battery");
+  assert.deepEqual([b.value, b.unit, b.icon, b.ctx], ["76%", undefined, "charge3", "house"]);
+  assert.equal(sf("21.46", "°C", "").value, "21.5°");
+  assert.equal(sf("12", "µg/m³", "pm25").unit, "ug/m3");
+  assert.equal(sf("12", "min", "").icon, "gauge");
+  assert.deepEqual([sf("running", "", "").value, sf("running", "", "").unit], ["running", undefined]);
+});
+
+test("a sensor's background turns amber then red past the known thresholds", () => {
+  const at = (state, cls) => { const f = sf(state, cls === "battery" || cls === "humidity" ? "%" : "ppm", cls); return `${f.ctx}${f.level}`; };
+  assert.deepEqual(["620", "1000", "1499", "1500"].map((v) => at(v, "carbon_dioxide")), ["house1", "warning2", "warning2", "alert2"]);
+  assert.deepEqual(["80", "30", "15"].map((v) => at(v, "battery")), ["house1", "warning2", "alert2"]);
+  assert.deepEqual(["55", "70"].map((v) => at(v, "humidity")), ["cover1", "warning2"]);
+  assert.deepEqual(["10", "20", "50", "70", "100"].map((v) => sf(v, "%", "battery").icon), ["charge0", "charge1", "charge2", "charge3", "charge4"]);
+});
+
+test("a unit that would not fit beside the value is dropped, never cut", () => {
+  const f = sf("123456", "kWh/m2", "");
+  assert.equal(f.unit, undefined);
+  assert.ok(sf("1240", "ppm", "carbon_dioxide").unit);
+});
+
+test("Home's facts include the labelled sensors, the ticker draws the unit after the value", () => {
+  const home = { ...demoHome(Date.now()), sensors: [{ name: "Office CO2", state: "1240", unit: "ppm", cls: "carbon_dioxide" }] };
+  const now = Date.now();
+  const list = facts(home, now, []);
+  const i = list.findIndex((f) => f.icon === "co2High");
+  assert.ok(i > 0);
+  const nav = { level: "scope", scope: 0, fn: 0, target: 0, touched: now - i * 15000 - 100 };
+  const els = front(home, nav, now, false);
+  const u = els.find((e) => e.id === "f.u");
+  assert.equal(u?.text, "ppm");
+  assert.equal(u.x, 19 + width("1240", "bold") + 2);
+});
+
+import { blinker, LED, LED_REPEAT_MS } from "../src/home.ts";
+
+test("the status light: red on an urgent alert and again every 5 s, amber once on a warning, once per notification", () => {
+  const b = blinker();
+  const leak = { alert: { id: "w", kind: "leak", name: "Leak", area: "", since: 0 } };
+  assert.equal(b(leak, 0), LED.urgent);
+  assert.equal(b(leak, 150), undefined, "not on every frame");
+  assert.equal(b(leak, LED_REPEAT_MS), LED.urgent, "again while it holds");
+  assert.equal(b({}, LED_REPEAT_MS + 150), undefined);
+  const low = { alert: { id: "b", kind: "battery", name: "Battery", area: "", since: 0 } };
+  assert.equal(b(low, 20_000), LED.warning);
+  assert.equal(b(low, 40_000), undefined, "a warning blinks once");
+  const ring = (at) => ({ toast: { id: "e.door", name: "Doorbell", at, doorbell: true } });
+  assert.equal(b(ring("1"), 50_000), LED.doorbell);
+  assert.equal(b(ring("1"), 51_000), undefined);
+  assert.equal(b(ring("2"), 52_000), LED.doorbell, "a new press blinks again");
+  assert.equal(b({ toast: { id: "a.x", name: "Mail", at: "t", doorbell: false } }, 60_000), LED.event);
 });
