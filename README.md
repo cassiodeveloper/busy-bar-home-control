@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/jforatier/busy-bar-home-control/actions/workflows/ci.yml/badge.svg)](https://github.com/jforatier/busy-bar-home-control/actions/workflows/ci.yml) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
+<p align="center"><a href="docs/media/contest-winners.jpg"><img src="docs/media/award.svg" width="380" alt="BUSY JS Apps Contest 2026: 1st place, Smart Home (the winners board, published by BUSY)"></a></p>
+
 Your Home Assistant home on your [BUSY Bar](https://busy.app): what matters at a glance, every room on the wheel, alerts when it counts. One app for the whole home: **Home Control** shows it, runs its lights, shutters, climate, media, switches and scenes, and warns when something needs you. It talks straight to your Home Assistant on the local network: no cloud, no relay, no YAML.
 
 ![Home at rest, recorded on the bar: the house as it is now and the temperature inside, the weather in its garden, the lights on, a door open, the doorbell, a speaker playing, a plug on, the time to sunset on the sun's path](docs/media/home.gif)

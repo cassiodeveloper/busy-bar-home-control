@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="100" viewBox="0 0 380 100" role="img" aria-label="BUSY JS Apps Contest: 1st place, Smart Home">
+  <title>BUSY JS Apps Contest: 1st place, Smart Home</title>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/><stop offset="0.5" stop-color="#FFB000"/><stop offset="1" stop-color="#C77700"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#FFF4DC"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="378" height="98" rx="14" fill="url(#card)" stroke="#F0C670" stroke-width="2"/>
+  <path d="M54.9 82.3 A33 33 0 0 0 70.9 26.3 M41.1 82.3 A33 33 0 0 1 25.1 26.3" fill="none" stroke="#C4861A" stroke-width="1.6" stroke-linecap="round"/>
+  <g fill="#D99A1E"><ellipse cx="56.5" cy="81.9" rx="7.5" ry="3.1" transform="rotate(-43 56.5 81.9)"/><ellipse cx="39.5" cy="81.9" rx="7.5" ry="3.1" transform="rotate(223 39.5 81.9)"/><ellipse cx="65.5" cy="78.0" rx="7.2" ry="3.0" transform="rotate(-60 65.5 78.0)"/><ellipse cx="30.5" cy="78.0" rx="7.2" ry="3.0" transform="rotate(240 30.5 78.0)"/><ellipse cx="72.9" cy="71.6" rx="6.8" ry="2.9" transform="rotate(-77 72.9 71.6)"/><ellipse cx="23.1" cy="71.6" rx="6.8" ry="2.9" transform="rotate(257 23.1 71.6)"/><ellipse cx="78.1" cy="63.4" rx="6.5" ry="2.7" transform="rotate(-94 78.1 63.4)"/><ellipse cx="17.9" cy="63.4" rx="6.5" ry="2.7" transform="rotate(274 17.9 63.4)"/><ellipse cx="80.8" cy="54.0" rx="6.1" ry="2.6" transform="rotate(-111 80.8 54.0)"/><ellipse cx="15.2" cy="54.0" rx="6.1" ry="2.6" transform="rotate(291 15.2 54.0)"/><ellipse cx="80.5" cy="44.3" rx="5.8" ry="2.4" transform="rotate(-128 80.5 44.3)"/><ellipse cx="15.5" cy="44.3" rx="5.8" ry="2.4" transform="rotate(308 15.5 44.3)"/><ellipse cx="77.4" cy="35.0" rx="5.4" ry="2.3" transform="rotate(-145 77.4 35.0)"/><ellipse cx="18.6" cy="35.0" rx="5.4" ry="2.3" transform="rotate(325 18.6 35.0)"/><ellipse cx="71.7" cy="27.1" rx="5.1" ry="2.1" transform="rotate(-162 71.7 27.1)"/><ellipse cx="24.3" cy="27.1" rx="5.1" ry="2.1" transform="rotate(342 24.3 27.1)"/></g>
+  <g fill="url(#gold)" stroke="#A86200" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M37 34 h22 v6 a11 11 0 0 1 -22 0 z"/>
+    <path d="M37 37 h-5 a5 5 0 0 0 5 9 M59 37 h5 a5 5 0 0 1 -5 9" fill="none"/>
+    <rect x="45.5" y="51" width="5" height="7"/>
+    <rect x="40" y="58" width="16" height="5" rx="1.5"/>
+  </g>
+  <text x="48" y="47" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" font-weight="800" fill="#7A4300">1</text>
+  <text x="96" y="40" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#B36B00">BUSY JS APPS CONTEST 2026</text>
+  <text x="96" y="68" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="23" font-weight="700" fill="#2B2116">1st place · Smart Home</text>
+</svg>

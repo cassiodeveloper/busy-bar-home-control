@@ -31,10 +31,10 @@ Sources: the catalog's `CONTRIBUTING.md` and `TERMS.md`, the [official rules](ht
 | Builds from a clean copy with `npm ci --ignore-scripts` + `busy-cli build` | done (1.1.0: 255 files, same as the local build) |
 | Tested on the latest firmware (real bar, 1.6.2) and on 1.4.1 (the emulator), API 27.15.0; the emulator's `check` | done for 1.1.0: the demo sequence on the bar (firmware 1.6.2), and the demo home on the emulator's 1.4.1 (Home, the doorbell, the leak: the status light's field accepted); the emulator's `check` (rules of 2026-11-12) passes 51 of 66 and only refuses `controls`, which its rules predate (the catalog's current schema accepts it), and the new screenshot until it is committed |
 | Screenshots 72×16 (9) + back 160×80 (2), from the demo home only | done: `screenshots/`, rebuilt by `scripts/shots.py`; Home's glance first (`front-1` the living house, then the weather and the sun's path), then a room, the dimmer, an alert, the question, a notification, a sensor (`front-9`) |
-| `catalog.json` + `CATALOG.md` (texts) | done |
+| `catalog.json` + `CATALOG.md` (texts); `description` and `changelog` in the catalog's Markdown (bold, italic, lists, links, H1-H2 only: no inline code) | done |
 | `controls` (the app page's "How to use" cards: `start`, `encoder`, `ok`, `back`, 2-120 characters of plain English each, written inline in the manifest) | done in `catalog.json` (1.1.0), taken from spec 01's Navigation; copied into the manifest's `controls:` block |
 | `CHANGELOG.md` `[1.0.0]` with Highlights, version in the manifest | done for `[1.1.0]`; tag, then GitHub release with the package |
-| Fork of the catalog adding only `applications/net.foratier.home-control/manifest.yml` | done: [pull request #242](https://github.com/busy-app/busy-apps-catalog/pull/242), 1.0.0 |
+| Fork of the catalog adding only `applications/net.foratier.home-control/manifest.yml` | done: [pull request #242](https://github.com/busy-app/busy-apps-catalog/pull/242), 1.0.0; update [pull request #464](https://github.com/busy-app/busy-apps-catalog/pull/464), 1.1.0 (every automated check passes) |
 
 ## Contest specifics
 
