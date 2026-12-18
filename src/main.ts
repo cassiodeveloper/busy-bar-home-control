@@ -4,7 +4,7 @@ import { device } from "@shared/device";
 import manifest from "./appmeta/manifest.json";
 import TEMPLATE from "./home.jinja?raw";
 import { applyDemo, demoHome, demoTick } from "./demo.ts";
-import { factSeconds, fetchWithin, homeFrom, linkFrom, linkHelp, linkLines, servicesFor, settingsFrom, templateRequest, type Link, type Settings } from "./ha.ts";
+import { factSeconds, fetchWithin, requestPending, homeFrom, linkFrom, linkHelp, linkLines, servicesFor, settingsFrom, templateRequest, type Link, type Settings } from "./ha.ts";
 import { START, URGENT, WARNING_SHOW_MS, alertsOf, blinker, freshEvents, step, tick, touch, type Command, type Home, type HomeEvent, type Input, type Nav } from "./home.ts";
 import { drawAs, sender } from "./display.ts";
 import { back, front, moving, setFactSeconds, status, statusBack, welcome, type Overlay } from "./view.ts";
@@ -17,7 +17,7 @@ const showBack = sender();
 const BACK_DELAY_MS = 120;
 const report = (err: unknown) => console.error(`${APP}: ${err instanceof Error ? err.message : String(err)}`);
 
-/** Home Assistant answers on the local network in tens of ms; past this, it is not there. */
+/** Deadline for a whole Home Assistant answer, including its body. */
 const TIMEOUT_MS = 5000;
 const REFRESH_MS = 6000;
 /** No re-read while the user is turning and pressing: reading the home blocks the engine for a few hundred ms. */
@@ -54,12 +54,20 @@ class HttpError extends Error {
   }
 }
 
+/** Parsing errors must not be confused with fetch's network TypeErrors. */
+class HomeDataError extends Error {}
+
 /** Runs a home on the bar until Back at the top level. With `live`, commands go to Home Assistant and the home is re-read. */
 function run(home: Home, live?: Live): void {
   const started = Date.now();
   let nav: Nav = { ...START, touched: started };
   let reading = false;
+  let stopped = false;
+  let failures = 0;
+  let nextRead = 0;
   let lastInput = 0;
+  let beatTimer: ReturnType<typeof setTimeout> | undefined;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
   let backTimer: ReturnType<typeof setTimeout> | undefined;
   let backKey = "";
   /** Alerts acknowledged by a press, and when each was first seen: urgent ones keep the screen until a press, warnings
@@ -92,6 +100,7 @@ function run(home: Home, live?: Live): void {
   };
 
   const draw = () => {
+    if (stopped) return;
     showFront(() => {
       const now = Date.now();
       return front(home, nav, now, !live, overlay(now), alertsOf(home));
@@ -114,18 +123,28 @@ function run(home: Home, live?: Live): void {
   };
 
   const refresh = (force = false) => {
-    if (!live || reading || (!force && Date.now() - lastInput < QUIET_MS)) return;
+    if (stopped || !live || reading || requestPending() || Date.now() < nextRead || (!force && Date.now() - lastInput < QUIET_MS)) return;
     reading = true;
     live.load()
       .then((h) => {
+        failures = 0;
+        nextRead = 0;
+        if (stopped) return;
         if (!h) return;
         // Every field of the new read (weather, sun, sensors...), not a chosen few: a field left out stays as first read.
         Object.assign(home, h);
         touch(home);
         watch();
         draw();
+      }, (err) => {
+        if (stopped) return;
+        failures++;
+        nextRead = Date.now() + Math.min(RETRY_MS, REFRESH_MS * 2 ** (failures - 1));
+        if (err instanceof HttpError) flash(err.status === 401 || err.status === 403 ? "REFUSED" : "HA ERROR");
+        else if (err instanceof HomeDataError) flash("DATA ERROR");
+        else if (failures >= 2) flash("OFFLINE");
       })
-      .catch(() => flash("OFFLINE"))
+      .catch(report)
       .then(() => {
         reading = false;
       });
@@ -133,9 +152,9 @@ function run(home: Home, live?: Live): void {
 
   watch();
   draw();
-  let stopped = false;
   /** The clock: every 150 ms, time-driven changes are drawn (one draw stays in flight, the latest frame waits). */
   const beat = () => {
+    beatTimer = undefined;
     if (stopped) return;
     const now = Date.now();
     if (!live) {
@@ -151,12 +170,13 @@ function run(home: Home, live?: Live): void {
       drawnRev = home.rev;
       draw();
     }
-    setTimeout(beat, 150);
+    beatTimer = setTimeout(beat, 150);
   };
-  setTimeout(beat, 150);
+  beatTimer = setTimeout(beat, 150);
   const timers = [setInterval(() => refresh(), REFRESH_MS)];
   let drawnRev = home.rev;
   const unbind = listen("input", (e) => {
+    if (stopped) return;
     const input = inputOf(e);
     if (!input) return;
     const now = Date.now();
@@ -176,13 +196,23 @@ function run(home: Home, live?: Live): void {
     const r = step(home, nav, input, now);
     nav = r.nav;
     if (r.cmd) {
+      if (live && requestPending()) { flash("WAIT"); return; }
       // Feedback before the answer: the screen shows the new state at once, the next read confirms or corrects it.
       applyDemo(home, r.cmd);
-      if (live) live.send(r.cmd).catch(() => flash("FAILED")).then(() => setTimeout(() => refresh(true), SETTLE_MS));
+      if (live) live.send(r.cmd).catch(() => { if (!stopped) flash("FAILED"); }).then(() => {
+        if (stopped) return;
+        if (settleTimer !== undefined) clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => { settleTimer = undefined; refresh(true); }, SETTLE_MS);
+      }).catch(report);
     }
     if (r.exit) {
       stopped = true;
       for (const t of timers) clearInterval(t);
+      if (beatTimer !== undefined) clearTimeout(beatTimer);
+      if (backTimer !== undefined) clearTimeout(backTimer);
+      if (settleTimer !== undefined) clearTimeout(settleTimer);
+      showFront.stop();
+      showBack.stop();
       // Not detached from inside the handler itself: the app would stop while this handler still runs.
       setTimeout(unbind, 0);
       return;
@@ -232,8 +262,11 @@ function liveFor(s: Settings): Live {
       if (status !== 200) throw new HttpError(status);
       // Most reads are the same answer: comparing two strings is cheap, parsing 9 KB on the bar's engine is not.
       if (body === last) return null;
+      let home: Home;
+      try { home = homeFrom(body); }
+      catch { throw new HomeDataError("invalid home answer"); }
       last = body;
-      return homeFrom(body);
+      return home;
     },
     async send(cmd) {
       for (const [domain, service, data] of servicesFor(cmd)) {

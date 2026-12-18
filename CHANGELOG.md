@@ -6,6 +6,12 @@ Each release opens with **Highlights**, written for people who use the app: they
 
 ## [Unreleased]
 
+### Fixed
+
+- Live reads no longer flash OFFLINE for a single transient failure, invalid data or a refused token; repeated failures back off, and timed-out network operations cannot accumulate in the background. Commands show WAIT while a Home Assistant request is still pending.
+- Leaving Home stops pending screen updates and timers; late reads and commands cannot redraw the home or start another read after Back.
+- Invalid home answers are only cached after successful parsing, so an identical invalid answer is not treated as a successful refresh.
+
 ## [1.1.0] - 2026-12-15
 
 ### Highlights

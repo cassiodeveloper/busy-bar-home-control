@@ -20,6 +20,7 @@
 | `src/appmeta/` | Manifest, settings schema, launcher icons (the house of Home, 8x8 colour and 11x11 grey) |
 | `shared/device.ts` | The bar's API client (`@busy-app/busy-lib` `BusyBarAppClient`, with its standalone functions) |
 | `scripts/ha.test.mjs` | Tests of `src/ha.ts` (`node --test`; Node 24 strips the types) |
+| `scripts/main.test.mjs` | Bundles the real entry point with Vite and runs it against a simulated clock, input and transport; covers timeout backpressure, live error feedback, backoff and exit with outstanding work. Does not emulate firmware or measure device memory. |
 | `scripts/changelog.mjs` | `CHANGELOG.md` checker: format, versions match `package.json` and the manifest |
 | `scripts/patch-busy-cli.mjs` | Postinstall fix for `@busy-app/cli` font maps on Windows |
 | `scripts/shots.py`, `scripts/media.py` | The catalog screenshots, captured on the bar from the demo home (`screenshots/`), and the README images and social preview drawn from them (`docs/media/`); Python with Pillow, run by hand |

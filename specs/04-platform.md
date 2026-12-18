@@ -22,6 +22,9 @@ Facts the app relies on, checked on a real BUSY Bar (firmware 1.5.1, HTTP API 27
 - A `sensitive` string field is masked in the settings page; strings hold up to 255 characters, enough for a Home Assistant token.
 
 - A request is limited to 5 s for its whole answer, body included: a limit on the headers alone lets a body that stalls (the Wi-Fi lost mid-answer) hold the app forever, and the home would never be read again.
+- This deadline rejects the caller; it does not cancel the underlying firmware fetch. Only one Home Assistant request (read or command) may remain pending, including after a deadline, until its transport settles. Late headers skip the unused body. If the transport never settles, requests remain paused until the app is stopped and restarted; this fallback bounds resource use without requiring a cancellation API. Commands are not queued or retried automatically: they show `WAIT` while a request is pending.
+- After a failed live read, retries wait at least 6, 12, 24, then 30 s (sampled by the 6 s polling timer). A successful read, including an unchanged answer, resets this backoff. A single transient failure preserves the last home without an `OFFLINE` flash; repeated connection failures show `OFFLINE`. HTTP authentication errors show `REFUSED`, other HTTP failures `HA ERROR`, and invalid home data `DATA ERROR`. These distinctions apply to live refreshes; the initial connection screen is unchanged.
+- Leaving Home cancels the clock, delayed back frame and post-command refresh, and stops queued display frames. In-flight requests settle without starting more work or updating the screen.
 - After a power cut or a restart, the bar relaunches the app before its Wi-Fi is connected (about 16 s): the first read fails, and the error screen tries again by itself.
 
 ## Display, input, engine

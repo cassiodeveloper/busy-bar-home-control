@@ -130,16 +130,24 @@ export function servicesFor(cmd: Command): [string, string, Record<string, unkno
   return [];
 }
 
-/** A fetch that gives up after `ms`: the bar's own wait on an absent host is about 110 s. */
+let pending = false;
+
+/** A timeout rejects the caller, but cannot cancel the firmware's network operation. */
+export function requestPending(): boolean { return pending; }
+
+/** A fetch that gives up after `ms`, without piling up uncancelled requests on the bar. */
 export function fetchWithin(url: string, init: RequestInit, ms: number): Promise<{ status: number; body: string }> {
-  // The limit covers the body too: a body that stalls (Wi-Fi lost mid-answer) would otherwise leave the app
-  // waiting forever, and a home that is never read again.
+  if (pending) return Promise.reject(new Error("request pending"));
+  pending = true;
+  // The deadline covers the body too. The gate stays held until the actual transport settles,
+  // even when the caller has already received a timeout.
   return new Promise((resolve, reject) => {
     let late = false; // a timer that already fired must not be cleared: the bar logs that as an error
     const t = setTimeout(() => { late = true; reject(new Error("timeout")); }, ms);
-    const stop = () => { if (!late) clearTimeout(t); };
-    fetch(url, init)
-      .then((r) => r.text().then((body) => ({ status: r.status, body })))
+    const stop = () => { pending = false; if (!late) clearTimeout(t); };
+    // Promise.resolve also handles a synchronous fetch failure, releasing the gate and timer.
+    Promise.resolve().then(() => fetch(url, init))
+      .then((r) => late ? { status: r.status, body: "" } : r.text().then((body) => ({ status: r.status, body })))
       .then((a) => { stop(); resolve(a); }, (e) => { stop(); reject(e); });
   });
 }

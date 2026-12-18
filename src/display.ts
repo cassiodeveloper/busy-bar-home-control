@@ -17,7 +17,7 @@ const LED_CARRIER = { id: "led", type: "rectangle", x: -4000, y: 0, width: 1, he
 
 /** A sender: `show` takes a frame builder, called when the frame is sent (a frame waiting behind a draw would be stale),
  *  and a colour to blink the status light with, sent with the next draw. */
-export function sender(): (frame: () => El[], led?: string) => void {
+export function sender(): { (frame: () => El[], led?: string): void; stop(): void } {
   const sent: Record<string, string> = {};
   /** Ids already parked off-screen: checked without parsing their JSON again on every frame. */
   const parked: Record<string, true> = {};
@@ -26,10 +26,11 @@ export function sender(): (frame: () => El[], led?: string) => void {
   let pending: (() => El[]) | null = null;
   let led: string | undefined;
   let drawing = false;
+  let stopped = false;
 
   async function flush(): Promise<void> {
     drawing = true;
-    while (pending) {
+    while (pending && !stopped) {
       let frame: El[];
       try {
         frame = pending();
@@ -83,9 +84,12 @@ export function sender(): (frame: () => El[], led?: string) => void {
     drawing = false;
   }
 
-  return (frame, blink) => {
+  const show = (frame: () => El[], blink?: string) => {
+    if (stopped) return;
     pending = frame;
     if (blink) led = blink;
-    if (!drawing) void flush();
+    if (!drawing) void flush().catch((err) => { drawing = false; report(err); });
   };
+  show.stop = () => { stopped = true; pending = null; led = undefined; };
+  return show;
 }

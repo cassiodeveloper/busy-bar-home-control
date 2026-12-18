@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { factSeconds, fetchWithin, settingsFrom, templateRequest, linkFrom, linkHelp, linkLines } from "../src/ha.ts";
+import { factSeconds, fetchWithin, requestPending, settingsFrom, templateRequest, linkFrom, linkHelp, linkLines } from "../src/ha.ts";
 
 test("settings need both fields, trimmed, without a trailing slash", () => {
   assert.equal(settingsFrom(undefined), null);
@@ -115,14 +115,53 @@ test("time per fact: one of the setting's options, else 15 s", () => {
   assert.equal(factSeconds({ fact_seconds: "7" }), 15);
 });
 
-test("a request gives up when its body stalls, not only its headers: the next read can run", async () => {
+test("a stalled body times out without allowing overlapping requests, then releases the gate", async () => {
   const real = globalThis.fetch;
-  globalThis.fetch = async () => ({ status: 200, text: () => new Promise(() => {}) }); // headers, then nothing
+  let finish;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return { status: 200, text: () => new Promise((resolve) => { finish = resolve; }) }; };
   try {
     await assert.rejects(fetchWithin("http://x", {}, 30), /timeout/);
+    assert.equal(requestPending(), true);
+    for (let i = 0; i < 10; i++) await assert.rejects(fetchWithin("http://x", {}, 30), /request pending/);
+    assert.equal(calls, 1);
+    finish("late");
+    await new Promise(setImmediate);
+    assert.equal(requestPending(), false);
+    globalThis.fetch = async () => ({ status: 200, text: async () => "recovered" });
+    assert.equal((await fetchWithin("http://x", {}, 30)).body, "recovered");
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test("headers arriving after timeout do not allocate an unused body", async () => {
+  const real = globalThis.fetch;
+  let finish;
+  let bodies = 0;
+  globalThis.fetch = () => new Promise((resolve) => { finish = resolve; });
+  try {
+    await assert.rejects(fetchWithin("http://x", {}, 15), /timeout/);
+    finish({ status: 200, text: async () => { bodies++; return "large body"; } });
+    await new Promise(setImmediate);
+    assert.equal(bodies, 0);
+    assert.equal(requestPending(), false);
+  } finally { globalThis.fetch = real; }
+});
+
+test("synchronous fetch errors and late rejections both release the gate", async () => {
+  const real = globalThis.fetch;
+  let fail;
+  try {
+    globalThis.fetch = () => { throw new Error("network"); };
+    await assert.rejects(fetchWithin("http://x", {}, 1000), /network/);
+    assert.equal(requestPending(), false);
+    globalThis.fetch = () => new Promise((_, reject) => { fail = reject; });
+    await assert.rejects(fetchWithin("http://x", {}, 15), /timeout/);
+    fail(new Error("late network error"));
+    await new Promise(setImmediate);
+    assert.equal(requestPending(), false);
+  } finally { globalThis.fetch = real; }
 });
 
 test("labelled sensors come as the template's 11th field; an older answer without it reads as none", () => {
